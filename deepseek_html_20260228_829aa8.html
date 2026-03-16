@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Dorado Hills - Roofing + Foundation + Siding + Farming Market Analysis</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        
+        .header .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .badge-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .service-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 0.9em;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 0;
+            min-height: 900px;
+        }
+        
+        .map-container {
+            position: relative;
+            background: #f8f9fa;
+            height: 900px;
+        }
+        
+        #marketMap {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .analysis-panel {
+            padding: 25px;
+            background: white;
+            overflow-y: auto;
+            border-left: 1px solid #e9ecef;
+            max-height: 900px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border-bottom: 4px solid #3498db;
+        }
+        
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 5px 0;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .service-tabs {
+            display: flex;
+            gap: 5px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .service-tab {
+            flex: 1;
+            padding: 10px;
+            background: #f8f9fa;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #7f8c8d;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+        
+        .service-tab.active {
+            background: #3498db;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52,152,219,0.3);
+        }
+        
+        .opportunity-section {
+            margin: 25px 0;
+        }
+        
+        .section-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid;
+        }
+        
+        .roofing-title { border-bottom-color: #e74c3c; }
+        .foundation-title { border-bottom-color: #f39c12; }
+        .siding-title { border-bottom-color: #27ae60; }
+        .farming-title { border-bottom-color: #8e44ad; }
+        
+        .insight-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .threat-list, .opportunity-list {
+            list-style: none;
+        }
+        
+        .threat-list li, .opportunity-list li {
+            padding: 12px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid;
+            font-size: 0.95em;
+        }
+        
+        .threat-list li { border-left-color: #e74c3c; background: #fdedec; }
+        .opportunity-list li { border-left-color: #27ae60; background: #eafaf1; }
+        
+        .action-list {
+            list-style: none;
+        }
+        
+        .action-list li {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #3498db;
+            display: flex;
+            align-items: center;
+            font-size: 0.95em;
+        }
+        
+        .action-list li::before {
+            content: "→";
+            color: #3498db;
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        
+        .map-legend {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            max-width: 200px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 0.9em;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .geo-context {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 0.95em;
+            border-left: 4px solid #3498db;
+        }
+        
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .analysis-panel {
+                border-left: none;
+                border-top: 1px solid #e9ecef;
+                max-height: none;
+            }
+            
+            .map-container {
+                height: 600px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>🏔️ El Dorado Hills Multi-Service Market Analysis</h1>
+            <div class="subtitle">Roofing • Foundation Repair • Siding • Farming • 15km Radius</div>
+            <div class="badge-container">
+                <span class="service-badge">📍 Center: 38.6705, -120.9879</span>
+                <span class="service-badge">🎯 US-50 Corridor Focus</span>
+                <span class="service-badge">🏡 Foothills & Rural Mix</span>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="map-container">
+                <div id="marketMap"></div>
+                <div class="map-legend">
+                    <h4 style="margin-bottom: 10px;">🎨 Market Legend</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>Roofing Hotspots</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>Foundation Opportunities</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #27ae60;"></div>
+                        <span>Siding Growth Zones</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8e44ad;"></div>
+                        <span>Farming/Rural Areas</span>
+                    </div>
+                    <hr style="margin: 10px 0;">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #3498db;"></div>
+                        <span>High Competition</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #2ecc71;"></div>
+                        <span>Low Competition</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-panel">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Top Zones Avg Score</div>
+                        <div class="metric-value">78%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Active Competitors</div>
+                        <div class="metric-value">18</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Residential Density</div>
+                        <div class="metric-value">0.71</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Market Loss</div>
+                        <div class="metric-value">12%</div>
+                    </div>
+                </div>
+                
+                <div class="geo-context">
+                    <strong>📍 Geographic Context:</strong> Analysis spans from El Dorado Hills (west) through foothill communities (east) along US-50 corridor. Mix of suburban development, rural parcels, and seasonal hazard zones.
+                </div>
+                
+                <div class="service-tabs">
+                    <button class="service-tab active" onclick="filterService('all')">All Services</button>
+                    <button class="service-tab" onclick="filterService('roofing')">Roofing</button>
+                    <button class="service-tab" onclick="filterService('foundation')">Foundation</button>
+                    <button class="service-tab" onclick="filterService('siding')">Siding</button>
+                    <button class="service-tab" onclick="filterService('farming')">Farming</button>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title roofing-title">🔥 Roofing Market Dynamics</div>
+                    <div class="insight-card">
+                        <ul class="threat-list">
+                            <li><strong>El Dorado Hills:</strong> High review-authority incumbents dominate map pack</li>
+                            <li><strong>Peak Season:</strong> Winter storms + summer heat spike competitor bidding</li>
+                            <li><strong>General Contractors:</strong> Dilute niche visibility across categories</li>
+                        </ul>
+                        <div style="margin-top: 10px; color: #27ae60;">
+                            ✅ <strong>Opportunity:</strong> Fire-hardening keywords (fire-resistant roofing, ember exposure) show weak coverage
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title foundation-title">🏗️ Foundation Repair Opportunities</div>
+                    <div class="insight-card">
+                        <div style="background: #eafaf1; padding: 15px; border-radius: 8px;">
+                            <strong style="color: #27ae60;">LOW COMPETITION ZONES IDENTIFIED</strong>
+                            <p style="margin-top: 10px;">Expansive clay soils and hillside settlement create unique demand in foothill areas. Competitor saturation 40% lower than roofing sector.</p>
+                            <div style="margin-top: 10px; font-size: 0.9em;">
+                                🎯 Target keywords: "foundation settlement repair", "hillside foundation stabilization", "expansive soil damage"
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title siding-title">🧱 Siding Growth Potential</div>
+                    <div class="insight-card">
+                        <div style="background: #eafaf1; padding: 15px; border-radius: 8px;">
+                            <strong style="color: #27ae60;">FRAGMENTED MARKET - FAST ENTRY POSSIBLE</strong>
+                            <p style="margin-top: 10px;">Siding competition shows lower review volumes and less category authority. Faster gains via localized relevance signals.</p>
+                            <div style="margin-top: 10px;">
+                                📊 Review volumes: 60% lower than roofing competitors
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title farming-title">🚜 Rural & Farming Adjacent</div>
+                    <div class="insight-card">
+                        <div style="background: #eafaf1; padding: 15px; border-radius: 8px;">
+                            <strong>Expanded Service Radius Opportunity</strong>
+                            <p style="margin-top: 10px;">Outbuildings, barns, fencing-adjacent exterior work creates additional search space outside dense competitor zones.</p>
+                            <div style="margin-top: 10px;">
+                                📍 Target areas: Eastern foothill parcels, agricultural structures, rural workshops
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title" style="border-bottom-color: #3498db;">🎯 Key Market Insights</div>
+                    
+                    <h4 style="color: #e74c3c; margin: 15px 0 10px;">⚠️ Threats</h4>
+                    <ul class="threat-list">
+                        <li>Roofing market near El Dorado Hills shows high review-authority incumbents</li>
+                        <li>Peak-season demand spikes increase competitor bidding and map-pack volatility</li>
+                        <li>General contractors with broad categories can absorb demand across services</li>
+                        <li>Low differentiation in core keywords compresses ranking opportunities</li>
+                        <li>Review velocity advantages by top brands suppress newer listings</li>
+                    </ul>
+                    
+                    <h4 style="color: #27ae60; margin: 20px 0 10px;">💡 Opportunities</h4>
+                    <ul class="opportunity-list">
+                        <li>Foundation repair tied to expansive clay shows lower competitor saturation in foothills</li>
+                        <li>Fire-hardening intent creates high-severity demand with weak keyword coverage</li>
+                        <li>Siding competition fragmented with lower review volumes</li>
+                        <li>Rural parcel demand expands addressable search space</li>
+                        <li>Localized storm issues support hyperlocal keyword clusters</li>
+                    </ul>
+                </div>
+                
+                <div class="opportunity-section">
+                    <div class="section-title" style="border-bottom-color: #3498db;">🚀 Strategic Actions</div>
+                    <ul class="action-list">
+                        <li>Build separate keyword clusters by hazard seasonality: winter storms, summer UV/heat, fire-season ember risk</li>
+                        <li>Prioritize foundation and hillside-settlement intent zones where competitor density is lower</li>
+                        <li>Create review intelligence cadence: track top incumbents' review velocity monthly</li>
+                        <li>Target underserved intent terms where review content coverage is thin</li>
+                        <li>Develop fire-hardening content cluster before peak fire season</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Market data from JSON report
+        const marketData = {
+            center: { lat: 38.6705, lng: -120.9879 },
+            zones: [
+                // Roofing hotspots (red)
+                { lat: 38.6905, lng: -121.0079, type: 'roofing', score: 0.82, name: 'El Dorado Hills - Roofing Core', competition: 'high' },
+                { lat: 38.6805, lng: -120.9979, type: 'roofing', score: 0.79, name: 'US-50 Corridor Roofing', competition: 'high' },
+                { lat: 38.6605, lng: -120.9779, type: 'roofing', score: 0.75, name: 'East EDH Roofing', competition: 'medium' },
+                
+                // Foundation opportunities (orange)
+                { lat: 38.7005, lng: -121.0279, type: 'foundation', score: 0.88, name: 'Hillside Foundation Zone', competition: 'low' },
+                { lat: 38.6405, lng: -120.9479, type: 'foundation', score: 0.85, name: 'Clay Soil Area', competition: 'low' },
+                { lat: 38.6205, lng: -120.9279, type: 'foundation', score: 0.81, name: 'Settlement Risk Zone', competition: 'low' },
+                
+                // Siding growth (green)
+                { lat: 38.7105, lng: -121.0379, type: 'siding', score: 0.76, name: 'West EDH Siding', competition: 'medium' },
+                { lat: 38.6505, lng: -120.9679, type: 'siding', score: 0.73, name: 'Central Siding Area', competition: 'medium' },
+                
+                // Farming/rural (purple)
+                { lat: 38.6005, lng: -120.9079, type: 'farming', score: 0.71, name: 'Foothill Rural Parcels', competition: 'low' },
+                { lat: 38.5805, lng: -120.8879, type: 'farming', score: 0.68, name: 'Agricultural Structures', competition: 'low' }
+            ]
+        };
+        
+        let map;
+        let markers = [];
+        
+        function initMap() {
+            map = L.map('marketMap').setView([38.6705, -120.9879], 11);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add 15km radius circle
+            L.circle([38.6705, -120.9879], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.05,
+                radius: 15000,
+                weight: 2,
+                dashArray: '5, 5'
+            }).addTo(map).bindPopup('15km Analysis Radius');
+            
+            // Add US-50 corridor highlight
+            var corridor = L.polyline([
+                [38.6905, -121.0279],
+                [38.6705, -120.9879],
+                [38.6405, -120.9479]
+            ], { color: '#f39c12', weight: 3, opacity: 0.6, dashArray: '10, 10' }).addTo(map);
+            corridor.bindPopup('US-50 Corridor - Primary Market Axis');
+            
+            // Add markers for each zone
+            marketData.zones.forEach(zone => {
+                let color;
+                switch(zone.type) {
+                    case 'roofing': color = '#e74c3c'; break;
+                    case 'foundation': color = '#f39c12'; break;
+                    case 'siding': color = '#27ae60'; break;
+                    case 'farming': color = '#8e44ad'; break;
+                    default: color = '#3498db';
+                }
+                
+                let radius = zone.score * 25; // Size based on score
+                
+                const marker = L.circleMarker([zone.lat, zone.lng], {
+                    color: color,
+                    fillColor: color,
+                    fillOpacity: 0.7,
+                    radius: 15,
+                    weight: 3
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <strong>${zone.name}</strong><br>
+                        Opportunity Score: <b>${(zone.score * 100).toFixed(0)}%</b><br>
+                        Competition: <b>${zone.competition}</b><br>
+                        Service: <b>${zone.type}</b>
+                    </div>
+                `);
+                
+                markers.push({ marker, type: zone.type });
+            });
+        }
+        
+        function filterService(serviceType) {
+            // Update active tab
+            document.querySelectorAll('.service-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Filter markers
+            markers.forEach(item => {
+                if (serviceType === 'all' || item.type === serviceType) {
+                    map.addLayer(item.marker);
+                } else {
+                    map.removeLayer(item.marker);
+                }
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cameron Park Market Intelligence - Roofing & Foundation Analysis</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 25px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .header .address {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .quick-stats {
+            display: flex;
+            gap: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 15px 25px;
+            border-radius: 10px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 0;
+            min-height: 900px;
+        }
+        
+        .map-container {
+            position: relative;
+            background: #f8f9fa;
+        }
+        
+        #cameronMap {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .analysis-panel {
+            padding: 25px;
+            background: white;
+            overflow-y: auto;
+            border-left: 1px solid #e9ecef;
+        }
+        
+        .section-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #3498db;
+        }
+        
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+        
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .category-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid;
+        }
+        
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .opportunity-high {
+            border-left-color: #27ae60;
+        }
+        
+        .opportunity-medium {
+            border-left-color: #f39c12;
+        }
+        
+        .opportunity-low {
+            border-left-color: #e74c3c;
+        }
+        
+        .competitor-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+        
+        .competitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .competitor-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+        
+        .competitor-rating {
+            background: #27ae60;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .strength-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .strength-very-strong { background: #27ae60; color: white; }
+        .strength-strong { background: #2ecc71; color: white; }
+        .strength-emerging { background: #f39c12; color: white; }
+        .strength-moderate { background: #f1c40f; color: #2c3e50; }
+        .strength-weak { background: #e74c3c; color: white; }
+        
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .keyword-tag {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            border: 1px solid #bbdefb;
+        }
+        
+        .strategy-timeline {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .timeline-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            border-top: 3px solid #3498db;
+        }
+        
+        .timeline-week {
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 8px;
+        }
+        
+        .map-legend {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .quick-stats {
+                width: 100%;
+                justify-content: space-around;
+            }
+            
+            .category-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .strategy-timeline {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <div class="header-content">
+                <div>
+                    <h1>🏠 Cameron Park Market Intelligence</h1>
+                    <div class="address">📍 3572 Montclair Rd, Cameron Park, CA 95682 | 15km Radius</div>
+                </div>
+                <div class="quick-stats">
+                    <div class="stat">
+                        <div class="stat-value">7</div>
+                        <div class="stat-label">Competitors</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">5</div>
+                        <div class="stat-label">Categories</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">High</div>
+                        <div class="stat-label">Foundation Gap</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="map-container">
+                <div id="cameronMap"></div>
+                <div class="map-legend">
+                    <h4>Competitor Strength</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #27ae60;"></div>
+                        <span>Very Strong (4.9⭐, 630+ reviews)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #2ecc71;"></div>
+                        <span>Strong (4.9⭐, 50-100 reviews)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>Emerging (5.0⭐, 3 reviews)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f1c40f;"></div>
+                        <span>Moderate (4.5-5.0⭐, 15 reviews)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>Weak (3.5-3.7⭐, 2-3 reviews)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-panel">
+                <div class="section-title">🎯 Category Opportunity Overview</div>
+                <div class="category-grid">
+                    <div class="category-card opportunity-high">
+                        <div class="category-header">
+                            <span>Foundation Repair</span>
+                            <span>🔥 High</span>
+                        </div>
+                        <div>Competition: Low-Medium</div>
+                        <div>Review Authority: Low</div>
+                        <div style="margin-top: 8px; color: #27ae60;">White Space Opportunity</div>
+                    </div>
+                    
+                    <div class="category-card opportunity-high">
+                        <div class="category-header">
+                            <span>Farming Services</span>
+                            <span>🚜 Very High</span>
+                        </div>
+                        <div>Competition: Low</div>
+                        <div>Review Authority: Very Low</div>
+                        <div style="margin-top: 8px; color: #27ae60;">Untapped Market</div>
+                    </div>
+                    
+                    <div class="category-card opportunity-medium">
+                        <div class="category-header">
+                            <span>Siding</span>
+                            <span>📊 Strong</span>
+                        </div>
+                        <div>Competition: Medium</div>
+                        <div>Review Authority: Fragmented</div>
+                        <div style="margin-top: 8px; color: #f39c12;">Good Entry Point</div>
+                    </div>
+                    
+                    <div class="category-card opportunity-medium">
+                        <div class="category-header">
+                            <span>Structural Concrete</span>
+                            <span>🏗️ Good</span>
+                        </div>
+                        <div>Competition: Medium</div>
+                        <div>Review Authority: Low-Moderate</div>
+                        <div style="margin-top: 8px; color: #f39c12;">Opportunity Zone</div>
+                    </div>
+                    
+                    <div class="category-card opportunity-low">
+                        <div class="category-header">
+                            <span>Roofing</span>
+                            <span>⚠️ Competitive</span>
+                        </div>
+                        <div>Competition: High</div>
+                        <div>Review Authority: Very High</div>
+                        <div style="margin-top: 8px; color: #e74c3c;">Segment to Win</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">🏆 Top Competitors</div>
+                
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <span class="competitor-name">Straight Line Roofing & Construction</span>
+                        <span class="competitor-rating">4.9 ⭐ (630)</span>
+                    </div>
+                    <div>
+                        <span class="strength-badge strength-very-strong">Very Strong</span>
+                        <span style="margin-left: 10px; color: #666;">Roofing Contractor</span>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <strong>Strengths:</strong> High review authority, brand trust, dominates keywords
+                    </div>
+                    <div style="color: #e74c3c; margin-top: 5px;">
+                        <strong>Weakness:</strong> Highly competitive core keywords, premium pricing
+                    </div>
+                </div>
+                
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <span class="competitor-name">Solarado Roofing & Solar</span>
+                        <span class="competitor-rating">4.9 ⭐ (67)</span>
+                    </div>
+                    <div>
+                        <span class="strength-badge strength-strong">Strong</span>
+                        <span style="margin-left: 10px; color: #666;">Roofing + Solar</span>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <strong>Strengths:</strong> Solar integration niche, high rating
+                    </div>
+                    <div style="color: #e74c3c; margin-top: 5px;">
+                        <strong>Weakness:</strong> Lower review volume than market leader
+                    </div>
+                </div>
+                
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <span class="competitor-name">D & Z Structural Engineering</span>
+                        <span class="competitor-rating">3.7 ⭐ (3)</span>
+                    </div>
+                    <div>
+                        <span class="strength-badge strength-weak">Weak</span>
+                        <span style="margin-left: 10px; color: #666;">Structural/Foundation</span>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <strong>Strengths:</strong> Engineering specialization
+                    </div>
+                    <div style="color: #e74c3c; margin-top: 5px;">
+                        <strong>Weakness:</strong> Low rating, low review count
+                    </div>
+                </div>
+                
+                <div class="section-title">🔑 Untapped Keyword Opportunities</div>
+                
+                <div>
+                    <strong style="color: #27ae60;">Foundation & Concrete:</strong>
+                    <div class="keyword-cloud">
+                        <span class="keyword-tag">Foundation settlement repair Cameron Park</span>
+                        <span class="keyword-tag">Concrete leveling services El Dorado</span>
+                        <span class="keyword-tag">Helical pier installation</span>
+                        <span class="keyword-tag">Seismic foundation retrofit</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 15px;">
+                    <strong style="color: #e67e22;">Roofing Niche:</strong>
+                    <div class="keyword-cloud">
+                        <span class="keyword-tag">Eco-friendly roofing contractor</span>
+                        <span class="keyword-tag">Storm damage roof repair</span>
+                        <span class="keyword-tag">Fire-resistant roofing</span>
+                        <span class="keyword-tag">Roof ventilation specialist</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 15px;">
+                    <strong style="color: #3498db;">Siding & Exterior:</strong>
+                    <div class="keyword-cloud">
+                        <span class="keyword-tag">Fiber cement siding installation</span>
+                        <span class="keyword-tag">Exterior waterproofing</span>
+                        <span class="keyword-tag">Siding and window bundle</span>
+                    </div>
+                </div>
+                
+                <div class="section-title">🚀 Attack Strategy</div>
+                
+                <div class="strategy-timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-week">Week 1</div>
+                        <div>GBP Optimization</div>
+                        <div style="font-size: 0.9em; color: #666;">Service category refinement</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-week">Week 2</div>
+                        <div>Foundation Ads</div>
+                        <div style="font-size: 0.9em; color: #666;">SEO landing pages</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-week">Week 3</div>
+                        <div>Roofing Niche</div>
+                        <div style="font-size: 0.9em; color: #666;">Storm/fire-resistant</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-week">Week 4</div>
+                        <div>Review Acquisition</div>
+                        <div style="font-size: 0.9em; color: #666;">Reputation marketing</div>
+                    </div>
+                </div>
+                
+                <div style="background: #e8f4f8; padding: 15px; border-radius: 10px; margin-top: 20px;">
+                    <strong style="color: #2c3e50;">🎯 Positioning Strategy:</strong>
+                    <ul style="margin-top: 10px; margin-left: 20px; color: #34495e;">
+                        <li>Establish authority in foundation repair niche</li>
+                        <li>Differentiate roofing through fire-resistant and eco segments</li>
+                        <li>Bundle siding and roofing services</li>
+                        <li>Promote fast-response and communication guarantees</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Competitor data from JSON
+        const competitors = [
+            {
+                name: "Straight Line Roofing & Construction",
+                lat: 38.6689,
+                lng: -121.0801,
+                rating: 4.9,
+                reviews: 630,
+                strength: "Very Strong",
+                color: "#27ae60"
+            },
+            {
+                name: "Solarado Roofing & Solar",
+                lat: 38.6523,
+                lng: -121.0956,
+                rating: 4.9,
+                reviews: 67,
+                strength: "Strong",
+                color: "#2ecc71"
+            },
+            {
+                name: "Balaskovits Building",
+                lat: 38.6445,
+                lng: -121.1123,
+                rating: 5.0,
+                reviews: 3,
+                strength: "Emerging",
+                color: "#f39c12"
+            },
+            {
+                name: "McClone Construction Co.",
+                lat: 38.6789,
+                lng: -121.0678,
+                rating: 4.5,
+                reviews: 15,
+                strength: "Moderate",
+                color: "#f1c40f"
+            },
+            {
+                name: "TopCap Construction Inc.",
+                lat: 38.6345,
+                lng: -121.0856,
+                rating: 5.0,
+                reviews: 15,
+                strength: "Moderate",
+                color: "#f1c40f"
+            },
+            {
+                name: "D & Z Structural Engineering",
+                lat: 38.6912,
+                lng: -121.0998,
+                rating: 3.7,
+                reviews: 3,
+                strength: "Weak",
+                color: "#e74c3c"
+            },
+            {
+                name: "Oak Creek Construction",
+                lat: 38.6234,
+                lng: -121.0723,
+                rating: 3.5,
+                reviews: 2,
+                strength: "Weak",
+                color: "#e74c3c"
+            }
+        ];
+
+        const centerPoint = { lat: 38.6689, lng: -121.0801 };
+        let map;
+
+        function initMap() {
+            map = L.map('cameronMap').setView([38.6689, -121.0801], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add center marker
+            L.circleMarker([centerPoint.lat, centerPoint.lng], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.2,
+                radius: 15,
+                weight: 3,
+                dashArray: '5, 5'
+            }).addTo(map).bindPopup('Target Center<br>3572 Montclair Rd');
+            
+            // Add 15km radius
+            L.circle([centerPoint.lat, centerPoint.lng], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.05,
+                radius: 15000
+            }).addTo(map);
+            
+            // Add competitor markers
+            competitors.forEach(comp => {
+                const marker = L.circleMarker([comp.lat, comp.lng], {
+                    color: comp.color,
+                    fillColor: comp.color,
+                    fillOpacity: 0.7,
+                    radius: 15,
+                    weight: 3
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <strong>${comp.name}</strong><br>
+                        Rating: ${comp.rating} ⭐ (${comp.reviews} reviews)<br>
+                        Strength: ${comp.strength}<br>
+                        <small>Click for more details</small>
+                    </div>
+                `);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>

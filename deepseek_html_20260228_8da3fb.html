@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cameron Park - Service Pain Point Intelligence Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        
+        .header .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 0;
+            min-height: 850px;
+        }
+        
+        .map-container {
+            position: relative;
+            background: #f8f9fa;
+            height: 850px;
+        }
+        
+        #cameronMap {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .analysis-panel {
+            padding: 25px;
+            background: white;
+            overflow-y: auto;
+            border-left: 1px solid #e9ecef;
+            max-height: 850px;
+        }
+        
+        .geo-context {
+            background: #f0f7ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .geo-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border: 1px solid #e9ecef;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .service-tabs {
+            display: flex;
+            gap: 5px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .service-tab {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .service-tab.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        .service-tab.roofing.active { background: #e74c3c; border-color: #e74c3c; }
+        .service-tab.foundation.active { background: #8B4513; border-color: #8B4513; }
+        .service-tab.siding.active { background: #27ae60; border-color: #27ae60; }
+        .service-tab.farming.active { background: #f39c12; border-color: #f39c12; }
+        
+        .pain-points-section {
+            margin: 25px 0;
+        }
+        
+        .section-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #3498db;
+        }
+        
+        .pain-point-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 8px solid;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .pain-point-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .pain-point-card.roofing { border-left-color: #e74c3c; }
+        .pain-point-card.foundation { border-left-color: #8B4513; }
+        .pain-point-card.siding { border-left-color: #27ae60; }
+        .pain-point-card.farming { border-left-color: #f39c12; }
+        
+        .pain-point-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .pain-point-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+        
+        .severity-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+        
+        .severity-5 { background: #e74c3c; color: white; }
+        .severity-4 { background: #e67e22; color: white; }
+        .severity-3 { background: #f39c12; color: white; }
+        
+        .pain-point-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+        
+        .detail-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        
+        .detail-label {
+            color: #7f8c8d;
+            font-size: 0.85em;
+            margin-bottom: 3px;
+        }
+        
+        .detail-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .root-cause {
+            margin-top: 12px;
+            padding: 12px;
+            background: #e8f4fd;
+            border-radius: 6px;
+            font-style: italic;
+        }
+        
+        .map-legend {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .environmental-trigger {
+            border-left: 5px solid #e74c3c;
+            background: #fff5f5;
+        }
+        
+        .structural-trigger {
+            border-left: 5px solid #8B4513;
+            background: #faf0e6;
+        }
+        
+        .regulatory-trigger {
+            border-left: 5px solid #3498db;
+            background: #e8f4fd;
+        }
+        
+        .insights-section {
+            margin: 25px 0;
+        }
+        
+        .insight-card {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .opportunity-badge {
+            background: #27ae60;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .map-container {
+                height: 500px;
+            }
+            
+            .analysis-panel {
+                border-left: none;
+                border-top: 1px solid #e9ecef;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>🏔️ Cameron Park, CA: Service Pain Point Intelligence Map</h1>
+            <div class="subtitle">Environmental-Structural Interaction Analysis | Sierra Foothills Microclimate</div>
+        </div>
+        
+        <div class="content">
+            <div class="map-container">
+                <div id="cameronMap"></div>
+                <div class="map-legend">
+                    <h4>Service Type Legend</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>Roofing Services</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8B4513;"></div>
+                        <span>Foundation Repair</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #27ae60;"></div>
+                        <span>Siding Services</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>Farming/Agriculture</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3498db;"></div>
+                        <span>Analysis Center</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-panel">
+                <div class="geo-context">
+                    <div class="geo-title">📍 Sierra Foothill Microclimate Profile</div>
+                    <div style="color: #666; line-height: 1.5;">
+                        <strong>Elevation:</strong> 1,200-1,500 ft | <strong>Climate:</strong> Mediterranean with extreme seasonal swings<br>
+                        <strong>Key Environmental Factors:</strong> Wet winters (35-45" rain), hot dry summers (90-100°F), 
+                        wildfire-prone foothill conditions, expansive clay soils, sloped terrain
+                    </div>
+                </div>
+                
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Total Pain Points</div>
+                        <div class="metric-value">16</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Severity 5 Issues</div>
+                        <div class="metric-value">4</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Environmental Triggers</div>
+                        <div class="metric-value">88%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Seasonal Patterns</div>
+                        <div class="metric-value">69%</div>
+                    </div>
+                </div>
+                
+                <div class="service-tabs">
+                    <div class="service-tab roofing active" onclick="filterService('roofing')">Roofing (4)</div>
+                    <div class="service-tab foundation" onclick="filterService('foundation')">Foundation (4)</div>
+                    <div class="service-tab siding" onclick="filterService('siding')">Siding (4)</div>
+                    <div class="service-tab farming" onclick="filterService('farming')">Farming (4)</div>
+                    <div class="service-tab" onclick="filterService('all')">All (16)</div>
+                </div>
+                
+                <div class="pain-points-section" id="painPointsContainer">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+                
+                <div class="insights-section">
+                    <div class="section-title">📊 Cross-Service Intelligence</div>
+                    
+                    <div class="insight-card environmental-trigger" style="padding: 15px; margin-bottom: 10px;">
+                        <strong style="color: #e74c3c;">🌧️ Environmental Dominance:</strong> 14 of 16 pain points (88%) are environmentally triggered - the foothill climate is your primary market driver
+                    </div>
+                    
+                    <div class="insight-card" style="background: #e8f4fd;">
+                        <strong style="color: #2980b9;">🔥 Wildfire Vulnerability Cluster:</strong> 3 services (Roofing, Siding, Farming) share wildfire-related pain points - cross-selling opportunity
+                    </div>
+                    
+                    <div class="insight-card" style="background: #eafaf1; margin-top: 10px;">
+                        <strong style="color: #27ae60;">💧 Winter Rain Cascade:</strong> Winter storms trigger issues across ALL services - roofing leaks, foundation movement, siding moisture, farming erosion
+                    </div>
+                    
+                    <div style="margin-top: 15px;">
+                        <div class="insight-card" style="background: #fdedec;">
+                            <strong style="color: #e74c3c;">⚠️ Highest Severity Threats (Level 5):</strong>
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li>Wildfire ember intrusion (Roofing)</li>
+                                <li>Expansive clay soil movement (Foundation)</li>
+                                <li>Slope-related structural shifting (Foundation)</li>
+                                <li>Combustible siding fire risk (Siding)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px;">
+                        <div class="insight-card" style="background: #eafaf1;">
+                            <strong style="color: #27ae60;">💡 Service Bundling Opportunities:</strong>
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li><strong>Winterization Package:</strong> Roof inspection + Siding moisture barrier + Foundation drainage</li>
+                                <li><strong>Fire Hardening Bundle:</strong> Ember-resistant roofing + Fire-rated siding + Defensible space consultation</li>
+                                <li><strong>Soil Management Program:</strong> Foundation monitoring + Irrigation optimization + Erosion control</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Pain point data from JSON
+        const painPoints = [
+            {
+                service: "roofing",
+                pain_point: "Roof leaks during prolonged winter rainstorms",
+                root_cause: "Seasonal Pacific storm systems saturate roofing materials and expose flashing weaknesses",
+                severity: 4,
+                frequency: "Seasonal (Winter)",
+                trigger: "Environmental",
+                color: "#e74c3c"
+            },
+            {
+                service: "roofing",
+                pain_point: "Premature shingle cracking and curling",
+                root_cause: "Intense summer heat and UV exposure degrade asphalt shingles",
+                severity: 3,
+                frequency: "Constant (accelerates in Summer)",
+                trigger: "Environmental",
+                color: "#e74c3c"
+            },
+            {
+                service: "roofing",
+                pain_point: "Increased wildfire vulnerability due to ember intrusion",
+                root_cause: "Wildfire-prone Sierra foothill conditions with wind-driven embers entering vents and roof gaps",
+                severity: 5,
+                frequency: "Seasonal (Fire Season)",
+                trigger: "Environmental",
+                color: "#e74c3c"
+            },
+            {
+                service: "roofing",
+                pain_point: "Moss and debris accumulation causing drainage blockage",
+                root_cause: "Tree-dense suburban lots create shade and organic buildup on roof surfaces",
+                severity: 3,
+                frequency: "Constant (peaks Fall/Winter)",
+                trigger: "Environmental",
+                color: "#e74c3c"
+            },
+            {
+                service: "foundation",
+                pain_point: "Foundation cracking from expansive clay soil movement",
+                root_cause: "Foothill soils expand during wet winters and contract during dry summers",
+                severity: 5,
+                frequency: "Seasonal (Wet/Dry cycles)",
+                trigger: "Environmental",
+                color: "#8B4513"
+            },
+            {
+                service: "foundation",
+                pain_point: "Uneven floors and sticking doors/windows",
+                root_cause: "Soil shrink-swell cycles cause differential settlement",
+                severity: 4,
+                frequency: "Constant (worsens seasonally)",
+                trigger: "Environmental",
+                color: "#8B4513"
+            },
+            {
+                service: "foundation",
+                pain_point: "Water intrusion in crawl spaces",
+                root_cause: "Heavy winter rainfall and poor hillside drainage patterns",
+                severity: 4,
+                frequency: "Seasonal (Winter)",
+                trigger: "Environmental",
+                color: "#8B4513"
+            },
+            {
+                service: "foundation",
+                pain_point: "Slope-related structural shifting",
+                root_cause: "Hilly terrain increases lateral soil pressure against foundations",
+                severity: 5,
+                frequency: "Sporadic (triggered by heavy rain)",
+                trigger: "Structural",
+                color: "#8B4513"
+            },
+            {
+                service: "siding",
+                pain_point: "Warping and fading of exterior siding",
+                root_cause: "High UV exposure and prolonged summer heat",
+                severity: 3,
+                frequency: "Constant",
+                trigger: "Environmental",
+                color: "#27ae60"
+            },
+            {
+                service: "siding",
+                pain_point: "Moisture damage and rot behind siding",
+                root_cause: "Winter rains combined with improper moisture barriers",
+                severity: 4,
+                frequency: "Seasonal (Winter)",
+                trigger: "Environmental",
+                color: "#27ae60"
+            },
+            {
+                service: "siding",
+                pain_point: "Increased fire risk from combustible siding materials",
+                root_cause: "Wildfire-prone conditions in El Dorado County foothills",
+                severity: 5,
+                frequency: "Seasonal (Fire Season)",
+                trigger: "Environmental",
+                color: "#27ae60"
+            },
+            {
+                service: "siding",
+                pain_point: "Pest intrusion behind exterior panels",
+                root_cause: "Rural/suburban interface with wildlife and insects seeking shelter",
+                severity: 3,
+                frequency: "Sporadic",
+                trigger: "Environmental",
+                color: "#27ae60"
+            },
+            {
+                service: "farming",
+                pain_point: "Crop stress from summer drought conditions",
+                root_cause: "Mediterranean climate with long dry summers and water restrictions",
+                severity: 4,
+                frequency: "Seasonal (Summer)",
+                trigger: "Environmental",
+                color: "#f39c12"
+            },
+            {
+                service: "farming",
+                pain_point: "Soil erosion on sloped properties",
+                root_cause: "Foothill topography combined with heavy winter rainfall",
+                severity: 4,
+                frequency: "Seasonal (Winter)",
+                trigger: "Environmental",
+                color: "#f39c12"
+            },
+            {
+                service: "farming",
+                pain_point: "Irrigation system strain and high water costs",
+                root_cause: "Regional water regulation and limited summer rainfall",
+                severity: 3,
+                frequency: "Constant (peaks Summer)",
+                trigger: "Regulatory",
+                color: "#f39c12"
+            },
+            {
+                service: "farming",
+                pain_point: "Livestock or crop exposure to wildfire smoke and heat",
+                root_cause: "Seasonal wildfire activity in surrounding foothills",
+                severity: 4,
+                frequency: "Seasonal (Fire Season)",
+                trigger: "Environmental",
+                color: "#f39c12"
+            }
+        ];
+
+        let map;
+        let currentFilter = 'roofing';
+        let serviceMarkers = [];
+
+        // Initialize the map
+        function initMap() {
+            map = L.map('cameronMap').setView([38.67426, -120.9989], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add Cameron Park boundary marker
+            L.circleMarker([38.67426, -120.9989], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.3,
+                radius: 25,
+                weight: 3
+            }).addTo(map).bindPopup('Cameron Park Analysis Center<br>El Dorado County Foothills');
+            
+            // Add service-specific markers (simulated clusters)
+            const serviceLocations = [
+                { lat: 38.6850, lon: -120.9850, service: 'roofing', name: 'Roofing Service Zone' },
+                { lat: 38.6650, lon: -121.0150, service: 'foundation', name: 'Foundation Repair Zone' },
+                { lat: 38.6950, lon: -120.9750, service: 'siding', name: 'Siding Service Zone' },
+                { lat: 38.6450, lon: -121.0050, service: 'farming', name: 'Farming/Ag Zone' },
+                { lat: 38.6600, lon: -120.9900, service: 'roofing', name: 'Roofing - North Cluster' },
+                { lat: 38.6800, lon: -121.0200, service: 'foundation', name: 'Foundation - West Hills' }
+            ];
+            
+            serviceLocations.forEach(loc => {
+                let color;
+                switch(loc.service) {
+                    case 'roofing': color = '#e74c3c'; break;
+                    case 'foundation': color = '#8B4513'; break;
+                    case 'siding': color = '#27ae60'; break;
+                    case 'farming': color = '#f39c12'; break;
+                    default: color = '#95a5a6';
+                }
+                
+                const marker = L.circleMarker([loc.lat, loc.lon], {
+                    color: color,
+                    fillColor: color,
+                    fillOpacity: 0.7,
+                    radius: 12,
+                    weight: 2
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <b>${loc.name}</b><br>
+                    Service: ${loc.service.charAt(0).toUpperCase() + loc.service.slice(1)}<br>
+                    Active pain points: ${painPoints.filter(p => p.service === loc.service).length}
+                `);
+                
+                serviceMarkers.push({ marker, service: loc.service });
+            });
+            
+            // Add 5-mile radius circle for service area
+            L.circle([38.67426, -120.9989], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.05,
+                radius: 8000, // ~5 miles
+                weight: 2,
+                dashArray: '5, 5'
+            }).addTo(map).bindPopup('Primary Service Area - 5 Mile Radius');
+            
+            // Initial render of pain points
+            renderPainPoints(currentFilter);
+        }
+        
+        // Render pain points based on filter
+        function renderPainPoints(service) {
+            const container = document.getElementById('painPointsContainer');
+            container.innerHTML = '';
+            
+            const filteredPoints = service === 'all' 
+                ? painPoints 
+                : painPoints.filter(p => p.service === service);
+            
+            filteredPoints.forEach(point => {
+                const card = document.createElement('div');
+                card.className = `pain-point-card ${point.service}`;
+                
+                const severityClass = `severity-${point.severity}`;
+                
+                card.innerHTML = `
+                    <div class="pain-point-header">
+                        <div class="pain-point-title">${point.pain_point}</div>
+                        <div class="severity-badge ${severityClass}">Severity ${point.severity}</div>
+                    </div>
+                    <div class="pain-point-detail">
+                        <div class="detail-item">
+                            <div class="detail-label">Frequency Pattern</div>
+                            <div class="detail-value">${point.frequency}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Primary Trigger</div>
+                            <div class="detail-value">${point.trigger}</div>
+                        </div>
+                    </div>
+                    <div class="root-cause">
+                        <strong>Root Cause:</strong> ${point.root_cause}
+                    </div>
+                `;
+                
+                // Add click event to highlight on map
+                card.addEventListener('click', () => {
+                    // Find a marker for this service type and center map
+                    const serviceMarker = serviceMarkers.find(m => m.service === point.service);
+                    if (serviceMarker) {
+                        map.setView(serviceMarker.marker.getLatLng(), 14);
+                        serviceMarker.marker.openPopup();
+                    }
+                });
+                
+                container.appendChild(card);
+            });
+            
+            // Update active tab
+            document.querySelectorAll('.service-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.classList.contains(service) || (service === 'all' && tab.textContent.includes('All'))) {
+                    tab.classList.add('active');
+                }
+            });
+        }
+        
+        // Filter service function
+        function filterService(service) {
+            currentFilter = service;
+            renderPainPoints(service);
+        }
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>

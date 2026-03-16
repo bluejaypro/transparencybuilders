@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cameron Park - Local Business Review Strategy</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a2a3a 0%, #2980b9 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.4em;
+            margin-bottom: 10px;
+        }
+        
+        .header .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .header .location-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 0;
+            min-height: 900px;
+        }
+        
+        .map-section {
+            position: relative;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+        }
+        
+        #cameronMap {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .map-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            max-width: 250px;
+        }
+        
+        .strategy-panel {
+            padding: 25px;
+            background: white;
+            overflow-y: auto;
+        }
+        
+        .key-principle {
+            background: #f1f9fe;
+            border-left: 5px solid #3498db;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+        
+        .section-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #3498db;
+        }
+        
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+        
+        .business-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .business-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .business-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .business-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .business-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+        
+        .competition-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        
+        .competition-high {
+            background: #fdedec;
+            color: #e74c3c;
+        }
+        
+        .competition-moderate {
+            background: #fef9e7;
+            color: #f39c12;
+        }
+        
+        .competition-low {
+            background: #eafaf1;
+            color: #27ae60;
+        }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 0.95em;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+        }
+        
+        .metric-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .target-highlight {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .velocity-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .velocity-item {
+            text-align: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .velocity-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 5px 0;
+        }
+        
+        .velocity-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .phase-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 5px solid;
+        }
+        
+        .phase-1 {
+            border-left-color: #27ae60;
+        }
+        
+        .phase-2 {
+            border-left-color: #3498db;
+        }
+        
+        .milestone-track {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 50px;
+        }
+        
+        .milestone {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+        
+        .milestone:not(:last-child):after {
+            content: "→";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #95a5a6;
+            font-size: 1.2em;
+        }
+        
+        .milestone-number {
+            background: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .milestone-25 .milestone-number { background: #95a5a6; }
+        .milestone-50 .milestone-number { background: #f39c12; }
+        .milestone-75 .milestone-number { background: #3498db; }
+        .milestone-100 .milestone-number { background: #27ae60; }
+        
+        .milestone-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+        
+        .strategic-note {
+            background: #fef9e7;
+            border-left: 5px solid #f39c12;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 25px 0;
+            font-style: italic;
+        }
+        
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .map-section {
+                height: 400px;
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .business-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .velocity-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .milestone-track {
+                flex-direction: column;
+                gap: 15px;
+                border-radius: 15px;
+            }
+            
+            .milestone:not(:last-child):after {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>📊 Cameron Park Review Authority Strategy</h1>
+            <div class="subtitle">Data-Driven Local Rankings for Service Businesses</div>
+            <div class="location-badge">📍 15km Radius • El Dorado County • Semi-Rural Market</div>
+        </div>
+        
+        <div class="content">
+            <div class="map-section">
+                <div id="cameronMap"></div>
+                <div class="map-overlay">
+                    <h4>🎯 Core Ranking Factors</h4>
+                    <ul style="margin-top: 10px; list-style: none;">
+                        <li style="margin: 8px 0;">✓ Review volume by category</li>
+                        <li style="margin: 8px 0;">✓ Consistent review velocity</li>
+                        <li style="margin: 8px 0;">✓ Rating ≥ 4.6–4.7</li>
+                        <li style="margin: 8px 0;">✓ Keyword relevance in reviews</li>
+                        <li style="margin: 8px 0;">✓ Active engagement (responses)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="strategy-panel">
+                <div class="key-principle">
+                    ⚡ <strong>Key Principle:</strong> Consistency in review velocity outweighs sudden volume spikes. A 4.8 with 80 fresh reviews can outrank a 4.9 with 300+ older reviews.
+                </div>
+                
+                <div class="section-title">🏢 Business Category Analysis</div>
+                <div class="business-grid">
+                    <div class="business-card">
+                        <div class="business-header">
+                            <span class="business-name">Roofing</span>
+                            <span class="competition-badge competition-high">High Competition</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Dominant competitor</span>
+                            <span class="metric-value">630 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Minimum to rank</span>
+                            <span class="metric-value">60–90 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">12-month target</span>
+                            <span class="metric-value">90–120 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Min rating</span>
+                            <span class="metric-value">4.7 ⭐</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Monthly velocity</span>
+                            <span class="metric-value">6–10 / month</span>
+                        </div>
+                        <div class="target-highlight">
+                            <strong>Peak season (Oct–Feb):</strong> 8–12 per month
+                        </div>
+                    </div>
+                    
+                    <div class="business-card">
+                        <div class="business-header">
+                            <span class="business-name">Foundation Repair</span>
+                            <span class="competition-badge competition-low">Low–Moderate</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Typical competitor</span>
+                            <span class="metric-value">3–20 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Minimum to rank</span>
+                            <span class="metric-value">25–40 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">12-month target</span>
+                            <span class="metric-value">60–80 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Min rating</span>
+                            <span class="metric-value">4.6 ⭐</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Monthly velocity</span>
+                            <span class="metric-value">4–6 / month</span>
+                        </div>
+                        <div class="target-highlight">
+                            <strong>Fastest vertical:</strong> Low authority saturation
+                        </div>
+                    </div>
+                    
+                    <div class="business-card">
+                        <div class="business-header">
+                            <span class="business-name">Siding</span>
+                            <span class="competition-badge competition-moderate">Moderate</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Typical competitor</span>
+                            <span class="metric-value">20–50 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Minimum to rank</span>
+                            <span class="metric-value">35–60 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">12-month target</span>
+                            <span class="metric-value">70–90 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Min rating</span>
+                            <span class="metric-value">4.6 ⭐</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Monthly velocity</span>
+                            <span class="metric-value">5–7 / month</span>
+                        </div>
+                        <div class="target-highlight">
+                            <strong>Opportunity:</strong> Fragmented competition
+                        </div>
+                    </div>
+                    
+                    <div class="business-card">
+                        <div class="business-header">
+                            <span class="business-name">Farming</span>
+                            <span class="competition-badge competition-low">Low</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Typical competitor</span>
+                            <span class="metric-value">&lt;25 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Minimum to rank</span>
+                            <span class="metric-value">15–25 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">12-month target</span>
+                            <span class="metric-value">40–50 reviews</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Min rating</span>
+                            <span class="metric-value">4.5 ⭐</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Monthly velocity</span>
+                            <span class="metric-value">2–4 / month</span>
+                        </div>
+                        <div class="target-highlight">
+                            <strong>White space:</strong> Low review saturation
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section-title">📈 Weekly Velocity Model</div>
+                <div class="velocity-grid">
+                    <div class="velocity-item">
+                        <div class="velocity-value">2</div>
+                        <div class="velocity-label">Roofing</div>
+                    </div>
+                    <div class="velocity-item">
+                        <div class="velocity-value">1-2</div>
+                        <div class="velocity-label">Foundation</div>
+                    </div>
+                    <div class="velocity-item">
+                        <div class="velocity-value">1-2</div>
+                        <div class="velocity-label">Siding</div>
+                    </div>
+                    <div class="velocity-item">
+                        <div class="velocity-value">1</div>
+                        <div class="velocity-label">Farming</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">🚀 Phase 1: Launch Plan (First 90 Days)</div>
+                <div class="phase-card phase-1">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                        <div style="text-align: center;">
+                            <div style="font-weight: bold; color: #27ae60;">Weeks 1-4</div>
+                            <div style="font-size: 1.4em; margin: 8px 0;">3-4</div>
+                            <div style="color: #7f8c8d;">reviews/week</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-weight: bold; color: #f39c12;">Weeks 5-8</div>
+                            <div style="font-size: 1.4em; margin: 8px 0;">4-5</div>
+                            <div style="color: #7f8c8d;">reviews/week</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-weight: bold; color: #e74c3c;">Weeks 9-12</div>
+                            <div style="font-size: 1.4em; margin: 8px 0;">5-6</div>
+                            <div style="color: #7f8c8d;">reviews/week</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; padding: 15px; background: white; border-radius: 8px;">
+                        <strong>🎯 90-Day Goal:</strong> 40-55 total reviews • Minimum 4.7⭐ • Keyword-rich, detailed reviews
+                    </div>
+                </div>
+                
+                <div class="section-title">🛡️ Phase 2: Stability Mode (Month 4-12)</div>
+                <div class="phase-card phase-2">
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                        <div>
+                            <div style="font-weight: bold;">Roofing</div>
+                            <div style="font-size: 1.3em;">6-8</div>
+                            <div style="color: #7f8c8d;">/month</div>
+                        </div>
+                        <div>
+                            <div style="font-weight: bold;">Foundation</div>
+                            <div style="font-size: 1.3em;">4-6</div>
+                            <div style="color: #7f8c8d;">/month</div>
+                        </div>
+                        <div>
+                            <div style="font-weight: bold;">Siding</div>
+                            <div style="font-size: 1.3em;">5-7</div>
+                            <div style="color: #7f8c8d;">/month</div>
+                        </div>
+                        <div>
+                            <div style="font-weight: bold;">Farming</div>
+                            <div style="font-size: 1.3em;">2-4</div>
+                            <div style="color: #7f8c8d;">/month</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section-title">🏆 Ranking Milestones</div>
+                <div class="milestone-track">
+                    <div class="milestone milestone-25">
+                        <div class="milestone-number">25</div>
+                        <div class="milestone-label">Trust established</div>
+                    </div>
+                    <div class="milestone milestone-50">
+                        <div class="milestone-number">50</div>
+                        <div class="milestone-label">Mid-pack contender</div>
+                    </div>
+                    <div class="milestone milestone-75">
+                        <div class="milestone-number">75</div>
+                        <div class="milestone-label">Map pack stable</div>
+                    </div>
+                    <div class="milestone milestone-100">
+                        <div class="milestone-number">100</div>
+                        <div class="milestone-label">Defensive moat</div>
+                    </div>
+                </div>
+                
+                <div class="strategic-note">
+                    <strong>💡 Strategic Advantage:</strong> In semi-rural markets like Cameron Park, a 4.8 rating with 80 fresh, keyword-relevant reviews and strong velocity can outrank a 4.9 rating with 300+ older reviews.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Cameron Park map
+        function initMap() {
+            const map = L.map('cameronMap').setView([38.6685, -120.9872], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add 15km radius circle
+            L.circle([38.6685, -120.9872], {
+                color: '#3498db',
+                fillColor: '#3498db',
+                fillOpacity: 0.05,
+                radius: 15000
+            }).addTo(map).bindPopup('Cameron Park • 15km Service Radius');
+            
+            // Add business zone markers
+            const businessZones = [
+                { lat: 38.6685, lng: -120.9872, name: "Cameron Park Central", type: "Mixed" },
+                { lat: 38.7021, lng: -121.0245, name: "Shingle Springs", type: "Residential" },
+                { lat: 38.6324, lng: -120.9878, name: "El Dorado Hills", type: "Premium" },
+                { lat: 38.7135, lng: -120.9523, name: "Rescue", type: "Rural" },
+                { lat: 38.5935, lng: -121.0124, name: "Folsom Lake Area", type: "Recreation" }
+            ];
+            
+            businessZones.forEach(zone => {
+                L.circleMarker([zone.lat, zone.lng], {
+                    color: '#e74c3c',
+                    fillColor: '#e74c3c',
+                    fillOpacity: 0.4,
+                    radius: 8
+                }).addTo(map).bindPopup(`${zone.name}<br>Service Zone: ${zone.type}`);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>
